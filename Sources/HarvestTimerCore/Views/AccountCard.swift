@@ -8,7 +8,7 @@ struct AccountCard: View {
     @Environment(\.dismiss) private var dismiss
 
     /// Present only while a new token is being typed in.
-    @State private var draft: CredentialsDraft?
+    @Binding var draft: CredentialsDraft?
     @State private var confirmingRemoval = false
     @FocusState private var tokenFocused: Bool
 
@@ -117,6 +117,9 @@ struct AccountCard: View {
             }
             .font(.callout)
         }
+        .onSubmit { save(draft) }
+        // Kept from the settings sheet, which closes on Return.
+        .submitScope()
         .padding(.leading, Self.formIndent)
         .padding([.trailing, .vertical], Self.edge)
     }
@@ -127,15 +130,18 @@ struct AccountCard: View {
                 .buttonStyle(.borderless)
                 .foregroundStyle(palette.danger)
             Spacer()
-            Button("Save Token") {
-                if draft.save(into: state) { self.draft = nil }
-            }
-            .buttonStyle(.borderedProminent)
-            .disabled(!draft.canSave)
+            Button("Save Token") { save(draft) }
+                .buttonStyle(.borderedProminent)
+                .keyboardShortcut(.defaultAction)
+                .disabled(!draft.canSave)
         }
         .padding(.horizontal, Self.edge)
         .padding(.vertical, 10)
         .background(Color.primary.opacity(0.03))
+    }
+
+    private func save(_ draft: CredentialsDraft) {
+        if draft.save(into: state) { self.draft = nil }
     }
 
     private var connection: String {
