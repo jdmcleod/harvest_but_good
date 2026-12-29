@@ -59,6 +59,8 @@ struct FavoriteDetailsSheet: View {
         }
         .padding(20)
         .frame(width: 460)
+        // A focused field keeps Return from the default button.
+        .onSubmit { save() }
         .onAppear {
             nickname = favorite.nickname ?? ""
             colorIndex = favorite.colorIndex

@@ -9,13 +9,16 @@ struct MoveTimeSheet: View {
     let entry: TimeEntry
     @State private var amountText = ""
     @State private var search = ""
-    @State private var destinationProjectId: Int64?
-    @State private var destinationTaskId: Int64?
+    @State var destinationProjectId: Int64?
+    @State var destinationTaskId: Int64?
     /// Set when the pick is one of the day's entries, so the move lands on
     /// that exact entry even when another shares its project and task.
-    @State private var destinationEntryId: Int64?
+    @State var destinationEntryId: Int64?
     /// Set while drilling into a project's tasks.
     @State private var browsingAssignmentId: Int64?
+    /// Return can repeat before the sheet has closed, and one press must not
+    /// move the time twice.
+    @State private var moved = false
     @FocusState private var amountFocused: Bool
 
     var body: some View {
@@ -41,6 +44,7 @@ struct MoveTimeSheet: View {
                 Button("Cancel") { dismiss() }
                 Button("Move") { move() }
                     .buttonStyle(.borderedProminent)
+                    .keyboardShortcut(.defaultAction)
                     .disabled(amount == nil || destinationTaskId == nil)
             }
 
@@ -52,6 +56,8 @@ struct MoveTimeSheet: View {
         }
         .padding(20)
         .frame(width: 460)
+        // A focused field keeps Return from the default button.
+        .onSubmit { move() }
         .task { await state.loadProjectAssignments(force: true) }
         .onAppear { amountText = Hours.formatted(sourceHours) }
     }
@@ -154,7 +160,8 @@ struct MoveTimeSheet: View {
     }
 
     private func move() {
-        guard let amount, let projectId = destinationProjectId, let taskId = destinationTaskId else { return }
+        guard !moved, let amount, let projectId = destinationProjectId, let taskId = destinationTaskId else { return }
+        moved = true
         Task {
             await state.moveTime(
                 entry,

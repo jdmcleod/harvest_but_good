@@ -12,6 +12,8 @@ struct SettingsView: View {
     /// How tall the cards stood when the sheet opened. Kept from then on, so
     /// opening the token form or a card scrolls instead of growing the sheet.
     @State private var openingHeight: CGFloat?
+    /// Present only while a new token is being typed in.
+    @State var credentialsDraft: CredentialsDraft?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -34,7 +36,7 @@ struct SettingsView: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    AccountCard()
+                    AccountCard(draft: $credentialsDraft)
                     ShortcutCard()
                     DockCard()
                     IdleDetectionCard()
@@ -62,12 +64,15 @@ struct SettingsView: View {
                 Spacer()
                 Button("Done") { dismiss() }
                     .buttonStyle(.borderedProminent)
-                    .keyboardShortcut(.defaultAction)
+                    // Return belongs to Save Token while one is being typed,
+                    // or it would close the sheet and lose it.
+                    .keyboardShortcut(credentialsDraft == nil ? .defaultAction : nil)
             }
             .padding([.horizontal, .bottom], 20)
             .padding(.top, 4)
         }
         .frame(width: 560)
+        .onSubmit { if credentialsDraft == nil { dismiss() } }
     }
 }
 
